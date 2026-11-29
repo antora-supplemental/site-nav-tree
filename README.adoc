@@ -11,6 +11,8 @@ Multi-component Antora hubs hide other components behind a drawer (or, with Vale
 
 *site-nav-tree* fixes that by **wrapping navigation data**, not by replacing the UI tree implementation.
 
+image::docs/images/site-nav-tree.png[Docs hub sidebar showing one forest root per curated component,width=800]
+
 == What it does
 
 . After Antora builds per-component navigation, wrap `NavigationCatalog#getNavigation`.
