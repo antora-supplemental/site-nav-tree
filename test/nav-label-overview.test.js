@@ -123,11 +123,12 @@ function item ({ label, href, kids = [], depth = null }) {
 
 function load (menu, { softNav = null, pathname = '/docs/a/' } = {}) {
   const listeners = []
+  const winListeners = []
   const store = {}
   const navigated = []
   const win = {
     location: { href: 'http://x' + pathname, pathname },
-    addEventListener () {},
+    addEventListener: (type, fn) => winListeners.push({ type, fn }),
     setTimeout,
     clearTimeout,
     SoftNav: softNav || {
@@ -155,7 +156,7 @@ function load (menu, { softNav = null, pathname = '/docs/a/' } = {}) {
   }
   win.document = doc
   vm.runInNewContext(SRC, ctx)
-  return { win, listeners, store, navigated }
+  return { win, listeners, winListeners, store, navigated }
 }
 
 function event (target, extra = {}) {
@@ -485,4 +486,57 @@ test('collapsing Home does not collide with Overview leaf key in storage', () =>
   win.siteNavTreeCurrent('/other/')
   const saved = JSON.parse(store['site-nav-tree:expanded-v3'] || '[]')
   assert.equal(saved.includes('d0:h:/home/'), false, 'collapsed depth-0 root must not be kept open by its leaf')
+})
+
+test('returning to an unindexed or cross-referenced Home subpage keeps Home root active', () => {
+  const homeOverview = item({ label: 'Overview', href: '/home/', depth: 1 })
+  const homeRoot = item({ label: 'Home', href: '/home/', depth: 0, kids: [homeOverview] })
+  const crossRef = item({ label: 'UI-heavy web apps', href: '/home/explanation/ui-heavy/', depth: 1 })
+  const gkRoot = item({ label: 'General Knowledge', href: '/general-knowledge/', depth: 0, kids: [crossRef] })
+  const menu = new El('DIV')
+  menu.append(new El('UL', { cls: ['nav-list', 'nav-menu'] }).append(homeRoot, gkRoot))
+  const { win } = load(menu, { pathname: '/general-knowledge/' })
+
+  // 1) Navigate to a Home page that is NOT in Home nav.adoc at all (e.g. /home/tools/index/)
+  win.siteNavTreeMarkCurrentByPath('/home/tools/index/')
+  assert.equal(homeRoot.classList.contains('is-active'), true, 'Home root must expand for unindexed Home subpages')
+  assert.equal(homeRoot.classList.contains('is-current-path'), true)
+
+  // 2) Collapse Home, then navigate to a Home subpage only cross-referenced under General Knowledge
+  homeRoot.classList.remove('is-active')
+  win.siteNavTreeMarkCurrentByPath('/home/explanation/ui-heavy/')
+  assert.equal(homeRoot.classList.contains('is-active'), true, 'Home root must stay open when viewing a Home URL cross-referenced under another root')
+})
+
+test('hashchange restores active forest path after Default UI 01-nav.js wipes is-active', async () => {
+  const homeOverview = item({ label: 'Overview', href: '/home/', depth: 1 })
+  const homeRoot = item({ label: 'Home', href: '/home/', depth: 0, kids: [homeOverview] })
+  const gkPage = item({ label: 'Guide', href: '/general-knowledge/guide/', depth: 1 })
+  const gkRoot = item({ label: 'General Knowledge', href: '/general-knowledge/', depth: 0, kids: [gkPage] })
+  const menu = new El('DIV')
+  menu.append(new El('UL', { cls: ['nav-list', 'nav-menu'] }).append(homeRoot, gkRoot))
+  gkPage.classList.add('is-current-page')
+  const { win, winListeners } = load(menu, { pathname: '/general-knowledge/guide/' })
+
+  // Simulate SoftNav returning to /home/
+  win.location.pathname = '/home/'
+  win.location.href = 'http://x/home/'
+  win.siteNavTreeMarkCurrentByPath('/home/')
+  assert.equal(homeRoot.classList.contains('is-active'), true)
+
+  // Simulate Antora 01-nav.js hashchange wiping every .is-active and resetting to stale gkPage
+  for (const el of menu.querySelectorAll('.nav-item')) {
+    el.classList.remove('is-active', 'is-current-path', 'is-current-page')
+  }
+  gkPage.classList.add('is-current-page', 'is-active')
+  gkRoot.classList.add('is-current-path', 'is-active')
+
+  const hc = winListeners.find((l) => l.type === 'hashchange')
+  assert.ok(hc, 'site-nav-tree-current.js must listen for hashchange')
+  hc.fn()
+  await new Promise((r) => setTimeout(r, 15))
+
+  assert.equal(homeRoot.classList.contains('is-active'), true, 'hashchange must restore Home root expansion')
+  assert.equal(homeOverview.classList.contains('is-current-page'), true, 'hashchange must restore current Home leaf')
+  assert.equal(gkPage.classList.contains('is-current-page'), false, 'stale initial component must not hijack current page')
 })

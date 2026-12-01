@@ -422,6 +422,7 @@
     var currents = [].slice.call(menu.querySelectorAll('.nav-item.is-current-page'))
     if (!currents.length) {
       applyExpanded(menu, remembered)
+      ensureForestOwnerActive(menu, wantPath)
       maybeExpandForestRootLanding(menu, wantPath)
       persistMenu(menu)
       restoreNavScroll()
@@ -459,6 +460,7 @@
     best.classList.add('is-active', 'is-current-page')
 
     applyExpanded(menu, remembered)
+    ensureForestOwnerActive(menu, wantPath)
     maybeExpandForestRootLanding(menu, wantPath)
     persistMenu(menu)
     if (navOriginIsRail) {
@@ -605,6 +607,16 @@
     for (var i = 0; i < kids.length; i++) {
       var item = kids[i]
       if (item.tagName === 'LI' && item.classList.contains('nav-item')) item.classList.add('is-active')
+    }
+  }
+
+  function ensureForestOwnerActive (menu, pathname) {
+    if (!menu || !pathname) return
+    var owner = findForestOwnerRootForPath(menu, pathname)
+    if (!owner) return
+    owner.classList.add('is-active')
+    if (!owner.classList.contains('is-current-page')) {
+      owner.classList.add('is-current-path')
     }
   }
 
@@ -868,6 +880,15 @@
   }
   bindPanelScroll()
   window.addEventListener('beforeunload', flushNavScroll)
+  // Antora Default UI (01-nav.js) holds a stale initial-page reference `r` and
+  // wipes `.is-active` across the forest on `hashchange` after SoftNav swaps.
+  // Re-assert the real current page and remembered expansions right after it.
+  window.addEventListener('hashchange', function () {
+    window.setTimeout(function () {
+      lastMarkedPath = ''
+      markCurrentByPath(currentPathname())
+    }, 0)
+  })
   document.addEventListener(
     'click',
     function (e) {
