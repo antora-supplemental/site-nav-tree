@@ -1,9 +1,14 @@
 = Changelog
 
-== Unreleased
+== 0.6.15 - 2026-12-05
+
+=== Added
+
+* **Style API v1 and framed theme:** `style-contract.json`, `lib/validate-style.js` and `ui/css/themes/framed.css` let a hub declare and validate the nav-tree look; scroll styles live in `ui/css/site-nav-tree-scroll.css`.
 
 === Fixed
 
+* **Horizontal scroll and Home SoftNav freeze:** restores horizontal scroll for deep forests and fixes the Home root freezing or hiding after a SoftNav.
 * **Unindexed / cross-referenced component subpages:** `ensureForestOwnerActive` keeps the owning depth-0 component root (`Home`, etc.) expanded (`is-active` + `is-current-path`) even when landing on a subpage omitted from that component's `nav.adoc` or matched only via a cross-component xref in another root.
 * **Post-SoftNav `hashchange` wipe:** listens to `window` `hashchange` and re-asserts the live current path and remembered expansions right after Antora Default UI (`01-nav.js`) resets `.is-active` from its stale initial-load reference.
 
