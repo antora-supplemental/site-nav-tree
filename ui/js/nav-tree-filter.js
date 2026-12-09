@@ -144,6 +144,10 @@
   }
 
   function wireSoftNav () {
+    if (window.UiBus && window.UiBus.events && typeof window.UiBus.events.on === 'function') {
+      window.UiBus.events.on('nav:loaded', reapplyAfterNav)
+      window.UiBus.events.on('nav:route', reapplyAfterNav)
+    }
     if (typeof bindSoftNavContext === 'function') {
       bindSoftNavContext({ onBoot: init, onLoaded: reapplyAfterNav })
       return

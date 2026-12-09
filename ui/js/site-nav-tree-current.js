@@ -188,7 +188,123 @@
 
   function isExpandableItem (el) {
     if (!el || !el.querySelector) return false
-    return !!(el.querySelector(':scope > ul.nav-list') || el.querySelector(':scope > .nav-item-toggle'))
+    return !!(
+      el.querySelector(':scope > ul.nav-list:not([data-snt-transient-list="1"])') ||
+      el.querySelector(':scope > .nav-item-toggle')
+    )
+  }
+
+  function clearTransientNavNodes (menu) {
+    if (!menu || !menu.querySelectorAll) return
+    menu.querySelectorAll('li.nav-item[data-snt-transient="1"]').forEach(function (li) {
+      if (li.parentNode) li.parentNode.removeChild(li)
+    })
+    menu.querySelectorAll('ul.nav-list[data-snt-transient-list="1"]').forEach(function (ul) {
+      var hasChild = ul.querySelector(':scope > li.nav-item')
+      if (!hasChild && ul.parentNode) ul.parentNode.removeChild(ul)
+    })
+  }
+
+  function findItemByPathname (menu, pathname) {
+    var want = normalizeHref(pathname)
+    if (!menu || !want) return null
+    var matches = []
+    menu.querySelectorAll('a.nav-link').forEach(function (a) {
+      if (navLinkPathname(a, menu) === want) {
+        var li = a.closest('li.nav-item')
+        if (li) matches.push(li)
+      }
+    })
+    if (!matches.length) return null
+    return pickBestCurrentPageItem(matches, want, menu) || matches[0]
+  }
+
+  function setTransientNavNode (spec) {
+    if (!spec || !spec.parentUrl || !spec.url) return false
+    var menu = document.querySelector('.nav-container [data-panel=menu]')
+    if (!menu) return false
+    prepareNavMenu(menu)
+
+    var parentWant = normalizeHref(spec.parentUrl)
+    var termWant = normalizeHref(spec.url)
+    var labelText = String(spec.label || spec.title || termWant)
+
+    var existing = menu.querySelector('li.nav-item[data-snt-transient="1"]')
+    if (existing) {
+      var existingLink = existing.querySelector(':scope > a.nav-link')
+      var existingParent = existing.parentElement ? existing.parentElement.closest('li.nav-item') : null
+      var existingParentLink = existingParent ? existingParent.querySelector(':scope > a.nav-link') : null
+      if (
+        existingLink &&
+        existingParentLink &&
+        navLinkPathname(existingLink, menu) === termWant &&
+        navLinkPathname(existingParentLink, menu) === parentWant &&
+        existing.classList.contains('is-current-page') &&
+        existing.classList.contains('is-active')
+      ) {
+        return true
+      }
+    }
+
+    clearTransientNavNodes(menu)
+
+    var parentLi = findItemByPathname(menu, parentWant)
+    if (!parentLi) {
+      markCurrentByPath(termWant)
+      return false
+    }
+
+    var doc = menu.ownerDocument || document
+    var list = directChild(parentLi, 'UL', 'nav-list')
+    if (!list) {
+      list = doc.createElement('ul')
+      list.className = 'nav-list'
+      list.setAttribute('data-snt-transient-list', '1')
+      parentLi.appendChild(list)
+    }
+
+    var li = doc.createElement('li')
+    li.className = 'nav-item is-current-page is-active'
+    li.setAttribute('data-depth', String(navDepth(parentLi) + 1))
+    li.setAttribute('data-snt-transient', '1')
+
+    var link = doc.createElement('a')
+    link.className = 'nav-link'
+    link.setAttribute('href', termWant)
+    var span = doc.createElement('span')
+    span.className = 'nav-text'
+    span.textContent = labelText
+    link.appendChild(span)
+    li.appendChild(link)
+    list.appendChild(li)
+
+    var remembered = loadExpanded()
+    menu.querySelectorAll('.nav-item.is-current-page').forEach(function (el) {
+      if (el !== li) el.classList.remove('is-current-page')
+    })
+    menu.querySelectorAll('.nav-item.is-current-path').forEach(function (el) {
+      el.classList.remove('is-current-path')
+    })
+    menu.querySelectorAll('.nav-item.is-active').forEach(function (el) {
+      if (el !== li) el.classList.remove('is-active')
+    })
+
+    var node = parentLi
+    while (node && !(node.classList && node.classList.contains('nav-menu'))) {
+      if (node.tagName === 'LI' && node.classList.contains('nav-item')) {
+        node.classList.add('is-active', 'is-current-path')
+      }
+      node = node.parentNode
+    }
+
+    applyExpanded(menu, remembered)
+    ensureForestOwnerActive(menu, termWant)
+    persistMenu(menu)
+    markOverviewLabels(menu)
+    linkifyBreadcrumbSectionCrumbs(menu)
+    if (!navOriginIsRail) ensureCurrentNodeVisible(li)
+    lastMarkedPath = termWant
+    return true
   }
 
   function itemKey (el) {
@@ -490,6 +606,10 @@
     prepareNavMenu(menu)
     var want = normalizeHref(pathname)
     if (!want) return
+    var activeTransient = menu.querySelector('li.nav-item[data-snt-transient="1"] > a.nav-link')
+    if (activeTransient && navLinkPathname(activeTransient, menu) !== want) {
+      clearTransientNavNodes(menu)
+    }
     var matches = []
     menu.querySelectorAll('a.nav-link').forEach(function (a) {
       if (navLinkPathname(a, menu) === want) {
@@ -836,6 +956,10 @@
   window.siteNavTreeNavLinkPathname = navLinkPathname
   window.siteNavTreeAnnotateStyleParts = annotateStyleParts
   window.siteNavTreeUpdateHorizontalFades = updateNavHorizontalFades
+  window.siteNavTreeSetTransientNode = setTransientNavNode
+  window.siteNavTreeClearTransientNode = function () {
+    clearTransientNavNodes(document.querySelector('.nav-container [data-panel=menu]'))
+  }
   document.addEventListener('click', onToggleClick)
   document.addEventListener('click', onLabelClick, true)
 
@@ -914,6 +1038,7 @@
 
   function afterNav (detail) {
     detail = detail || {}
+    clearTransientNavNodes(document.querySelector('.nav-container [data-panel=menu]'))
     if (detail.url && typeof markCurrentByPath === 'function') {
       try {
         markCurrentByPath(detail.url)
@@ -925,6 +1050,52 @@
     }
     bindPanelScroll()
     navOriginIsRail = false
+  }
+
+  function handleNavRoute (detail) {
+    detail = detail || {}
+    if (detail.transientNode && detail.transientNode.parentUrl && detail.transientNode.url) {
+      setTransientNavNode(detail.transientNode)
+      return
+    }
+    clearTransientNavNodes(document.querySelector('.nav-container [data-panel=menu]'))
+    if (detail.url && typeof markCurrentByPath === 'function') {
+      markCurrentByPath(detail.url)
+    }
+  }
+
+  var uiBusBound = false
+  function bindUiBus () {
+    if (uiBusBound) return true
+    var bus = window.UiBus
+    if (!bus) return false
+    uiBusBound = true
+    if (bus.events && typeof bus.events.on === 'function') {
+      bus.events.on('nav:before', beforeNav)
+      bus.events.on('nav:loaded', afterNav)
+      bus.events.on('nav:route', handleNavRoute)
+    }
+    if (bus.state && typeof bus.state.watch === 'function') {
+      bus.state.watch('nav.transient', function (spec) {
+        if (spec && spec.parentUrl && spec.url) {
+          setTransientNavNode(spec)
+        } else {
+          clearTransientNavNodes(document.querySelector('.nav-container [data-panel=menu]'))
+        }
+      })
+      bus.state.watch('page.url', function (url) {
+        if (!url) return
+        var transient = bus.state.get('nav.transient')
+        if (transient && normalizeHref(transient.url) === normalizeHref(url)) return
+        markCurrentByPath(url)
+      })
+    }
+    return true
+  }
+
+  var hasUiBus = bindUiBus()
+  if (!hasUiBus && document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindUiBus)
   }
 
   var navSignals =

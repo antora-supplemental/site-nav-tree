@@ -1,5 +1,12 @@
 = Changelog
 
+== 0.6.16 - 2026-12-08
+
+=== Added
+
+* **Transient nav nodes via `UiBus`:** listens to `nav:route` and `nav.transient` state on `window.UiBus` (and exposes `siteNavTreeSetTransientNode` / `siteNavTreeClearTransientNode`) to temporarily insert a hidden child page (such as an active glossary term) under its parent nav link without persisting that expansion across navigations, removing it automatically when navigating away.
+* **Nav filter `UiBus` sync:** `nav-tree-filter.js` re-applies active queries on `nav:loaded` and `nav:route`.
+
 == 0.6.15 - 2026-12-05
 
 === Added
