@@ -17,6 +17,11 @@
       data-snt-part="filter-input">
   </div>
   {{/if}}
+  <div class="nav-tree-hscroll" hidden role="scrollbar" aria-orientation="horizontal" aria-label="Scroll navigation horizontally" aria-hidden="true" tabindex="-1">
+    <div class="nav-tree-hscroll-spacer" aria-hidden="true"></div>
+    <div class="nav-tree-hscroll-track" aria-hidden="true"></div>
+    <div class="nav-tree-hscroll-thumb" aria-hidden="true"></div>
+  </div>
   <nav class="nav-menu nav-tree-only valentus-nav-tree-only" aria-label="Site documentation" data-snt-part="tree" data-snt-theme="{{or site.keys.site_nav_tree_theme 'default'}}">
     <button class="nav-menu-toggle" aria-label="Toggle expand and collapse of all item groups" style="display: none"></button>
     {{#with page.navigation}}

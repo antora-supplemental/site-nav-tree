@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { injectSiteNavTreeStyles, injectSiteNavTreeUi } = require('../lib/inject-ui')
+const { injectSiteNavTreeStyles, injectSiteNavTreeUi, injectSiteNavTreeHscroll } = require('../lib/inject-ui')
 
 function mockCatalog (partials = {}) {
   const files = []
@@ -49,4 +49,26 @@ test('injectSiteNavTreeUi skips script tag when hub footer already loads compani
   const footerContent = uiCatalog.findByType('partial').find((f) => f.stem === 'footer-content').contents.toString('utf8')
   assert.equal((footerScripts.match(/site-nav-tree-current/g) || []).length, 0)
   assert.equal((footerContent.match(/site-nav-tree-current/g) || []).length, 1)
+})
+
+test('injectSiteNavTreeHscroll appends the proxy script once', () => {
+  const uiCatalog = mockCatalog({
+    'footer-scripts': '<script id="site-script" src="{{{uiRootPath}}}/js/site.js"></script>\n',
+  })
+  const assets = []
+  uiCatalog.addFile = (file) => assets.push(file)
+  injectSiteNavTreeHscroll(uiCatalog, '_')
+  injectSiteNavTreeHscroll(uiCatalog, '_')
+  const footerScripts = uiCatalog.findByType('partial').find((f) => f.stem === 'footer-scripts').contents.toString('utf8')
+  assert.equal((footerScripts.match(/nav-tree-hscroll\.js/g) || []).length, 1)
+  assert.ok(assets.some((f) => f.path === 'js/nav-tree-hscroll.js'))
+})
+
+test('injectSiteNavTreeUi also injects the horizontal scroll proxy script', () => {
+  const uiCatalog = mockCatalog({
+    'footer-scripts': '<script id="site-script" src="{{{uiRootPath}}}/js/site.js"></script>\n',
+  })
+  injectSiteNavTreeUi(uiCatalog, '_', { filter: false, injectNavMenu: false, injectStyles: false })
+  const footerScripts = uiCatalog.findByType('partial').find((f) => f.stem === 'footer-scripts').contents.toString('utf8')
+  assert.match(footerScripts, /nav-tree-hscroll\.js\?v=/)
 })

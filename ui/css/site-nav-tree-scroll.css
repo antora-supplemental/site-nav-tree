@@ -3,8 +3,8 @@
  *
  * Keeps [data-panel=menu] as a non-scrolling flex column so the filter input stays pinned
  * at the top and nav.nav-menu is the single two-axis scrollport (vertical + horizontal).
- * That pins the horizontal scrollbar to the bottom of the visible rail/drawer on both
- * desktop and mobile and pairs cleanly with the dynamic left/right edge-fade mask.
+ * A proxy horizontal scrollbar sits under the filter (outside the tree scrollport) so the
+ * bar stays on screen while the tree scrolls vertically. Native tree scrolling still works.
  */
 :root {
   --snt-scroll-fade: var(--valentus-nav-scroll-fade, 1.25rem);
@@ -45,6 +45,94 @@
 .nav-panel-menu > .nav-tree-filter[data-snt-part='filter'] {
   flex: 0 0 auto;
   position: static;
+}
+
+/* Top proxy horizontal scrollbar: sibling of the tree, under the filter. */
+.nav-tree-hscroll {
+  display: none;
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 2;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 14px;
+  margin: 0;
+  padding: 3px 0.35rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: var(--valentus-canvas, var(--body-background, Canvas));
+  scrollbar-width: none;
+}
+
+.nav-tree-hscroll.is-active {
+  display: block;
+}
+
+.nav-tree-hscroll::-webkit-scrollbar {
+  display: none;
+  height: 0;
+}
+
+.nav-tree-hscroll:focus {
+  outline: none;
+}
+
+.nav-tree-hscroll:focus-visible {
+  outline: 2px solid var(--valentus-accent, var(--link-font-color, currentColor));
+  outline-offset: -2px;
+}
+
+.nav-tree-hscroll-spacer {
+  height: 1px;
+  pointer-events: none;
+}
+
+.nav-tree-hscroll-track {
+  position: absolute;
+  left: 0.35rem;
+  right: 0.35rem;
+  top: 4px;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--snt-scrollbar-thumb) 35%, transparent);
+  pointer-events: none;
+}
+
+.nav-tree-hscroll-thumb {
+  position: absolute;
+  top: 4px;
+  left: 0.35rem;
+  height: 6px;
+  min-width: 1.5rem;
+  border-radius: 3px;
+  background: var(--snt-scrollbar-thumb);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.nav-tree-hscroll-thumb:hover,
+.nav-tree-hscroll:focus-visible .nav-tree-hscroll-thumb {
+  background: var(--snt-scrollbar-thumb-hover);
+}
+
+/* Cover the tree's top padding without pulling the tree over the proxy. */
+.nav-panel-menu > .nav-tree-hscroll.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 0.45rem;
+  background: var(--valentus-canvas, var(--body-background, Canvas));
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Hide the native horizontal bar while the proxy is active; keep overflow scrolling. */
+nav.nav-menu[data-snt-hscroll-proxy='on']::-webkit-scrollbar:horizontal {
+  height: 0;
 }
 
 body.valentus-body .nav nav.nav-menu.nav-tree-only,
