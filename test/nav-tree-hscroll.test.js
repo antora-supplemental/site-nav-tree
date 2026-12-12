@@ -185,13 +185,22 @@ test('nav-tree-hscroll.js creates one proxy, syncs scrollLeft, and skips duplica
   assert.equal(proxy.previousSibling, filter)
   assert.equal(proxy.nextSibling, tree)
 
+  const scroller = proxy.querySelector('.nav-tree-hscroll-scroller')
+  const thumb = proxy.querySelector('.nav-tree-hscroll-thumb')
+  assert.ok(scroller, 'hidden native scroller exists')
+  assert.ok(thumb, 'painted thumb exists')
+  assert.equal(thumb.parentNode, proxy, 'thumb is a sibling of the scroller, not inside scrolled content')
+  assert.equal(scroller.querySelector('.nav-tree-hscroll-thumb'), null)
+
   tree.scrollLeft = 60
   tree.dispatch('scroll')
-  assert.equal(proxy.scrollLeft, 60)
+  assert.equal(scroller.scrollLeft, 60)
+  assert.equal(proxy.scrollLeft, 0, 'the proxy itself never scrolls')
 
-  proxy.scrollLeft = 25
-  proxy.dispatch('scroll')
+  scroller.scrollLeft = 25
+  scroller.dispatch('scroll')
   assert.equal(tree.scrollLeft, 25)
+  assert.equal(proxy.scrollLeft, 0)
 
   vm.runInContext(src, ctx)
   assert.equal(panel.querySelectorAll('.nav-tree-hscroll').length, 1)

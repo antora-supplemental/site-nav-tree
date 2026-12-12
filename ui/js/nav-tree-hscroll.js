@@ -1,5 +1,9 @@
 /**
  * Top proxy horizontal scrollbar for the site nav tree.
+ * The proxy is a fixed outer element (never scrolled). A hidden native
+ * scroller inside it carries wheel/touch/keyboard scrolling, while the
+ * painted track and thumb are siblings of that scroller, so the thumb stays
+ * in place relative to the nav panel and only its offset changes.
  * Sits under the filter (or above the tree when there is no filter) so the
  * bar stays on screen while the tree scrolls vertically. Syncs both ways
  * with nav.nav-menu scrollLeft. Rebinds after SoftNav / UiBus nav swaps.
@@ -9,6 +13,7 @@
 
   var PANEL = '.nav-container [data-panel=menu]'
   var PROXY_CLASS = 'nav-tree-hscroll'
+  var SCROLLER_CLASS = 'nav-tree-hscroll-scroller'
   var SPACER_CLASS = 'nav-tree-hscroll-spacer'
   var TRACK_CLASS = 'nav-tree-hscroll-track'
   var THUMB_CLASS = 'nav-tree-hscroll-thumb'
@@ -22,6 +27,7 @@
   var resizeObserver = null
   var boundTree = null
   var boundProxy = null
+  var boundScroller = null
 
   function panelEl () {
     return document.querySelector(PANEL)
@@ -52,10 +58,14 @@
     proxy.setAttribute('aria-orientation', 'horizontal')
     proxy.setAttribute('aria-label', 'Scroll navigation horizontally')
     proxy.tabIndex = -1
+    var scroller = document.createElement('div')
+    scroller.className = SCROLLER_CLASS
+    scroller.setAttribute('aria-hidden', 'true')
     var spacer = document.createElement('div')
     spacer.className = SPACER_CLASS
     spacer.setAttribute('aria-hidden', 'true')
-    proxy.appendChild(spacer)
+    scroller.appendChild(spacer)
+    proxy.appendChild(scroller)
     var track = document.createElement('div')
     track.className = TRACK_CLASS
     track.setAttribute('aria-hidden', 'true')
@@ -89,11 +99,17 @@
       if (list[i].parentNode) list[i].parentNode.removeChild(list[i])
     }
     if (!proxy) proxy = makeProxy()
+    if (!proxy.querySelector('.' + SCROLLER_CLASS)) {
+      var scroller = document.createElement('div')
+      scroller.className = SCROLLER_CLASS
+      scroller.setAttribute('aria-hidden', 'true')
+      proxy.insertBefore(scroller, proxy.firstChild || null)
+    }
     if (!proxy.querySelector('.' + SPACER_CLASS)) {
       var spacer = document.createElement('div')
       spacer.className = SPACER_CLASS
       spacer.setAttribute('aria-hidden', 'true')
-      proxy.appendChild(spacer)
+      proxy.querySelector('.' + SCROLLER_CLASS).appendChild(spacer)
     }
     if (!proxy.querySelector('.' + TRACK_CLASS)) {
       var track = document.createElement('div')
@@ -109,6 +125,10 @@
     }
     placeProxy(panel, proxy)
     return proxy
+  }
+
+  function scrollerEl (proxy) {
+    return proxy ? proxy.querySelector('.' + SCROLLER_CLASS) : null
   }
 
   function spacerEl (proxy) {
@@ -161,9 +181,10 @@
     var panel = panelEl()
     var tree = treeEl(panel)
     var proxy = boundProxy || (panel && panel.querySelector('.' + PROXY_CLASS))
-    if (!tree || !proxy || syncing) return
+    var scroller = scrollerEl(proxy)
+    if (!tree || !proxy || !scroller || syncing) return
     syncing = true
-    proxy.scrollLeft = tree.scrollLeft
+    scroller.scrollLeft = tree.scrollLeft
     syncing = false
     setAria(proxy, tree)
     paintThumb(proxy, tree)
@@ -173,10 +194,11 @@
     var panel = panelEl()
     var tree = treeEl(panel)
     var proxy = boundProxy
-    if (!tree || !proxy || syncing) return
+    var scroller = scrollerEl(proxy)
+    if (!tree || !proxy || !scroller || syncing) return
     syncing = true
-    tree.scrollLeft = proxy.scrollLeft
-    proxy.scrollLeft = tree.scrollLeft
+    tree.scrollLeft = scroller.scrollLeft
+    scroller.scrollLeft = tree.scrollLeft
     syncing = false
     setAria(proxy, tree)
     paintThumb(proxy, tree)
@@ -207,7 +229,7 @@
       proxy.setAttribute('hidden', '')
       proxy.tabIndex = -1
       proxy.setAttribute('aria-hidden', 'true')
-      proxy.scrollLeft = 0
+      if (scrollerEl(proxy)) scrollerEl(proxy).scrollLeft = 0
     }
     hideNativeBar(tree, overflow)
     if (overflow) syncFromTree()
@@ -287,14 +309,13 @@
     if (boundTree) {
       boundTree.removeEventListener('scroll', syncFromTree)
     }
-    if (boundProxy) {
-      boundProxy.removeEventListener('scroll', syncFromProxy)
-      boundProxy.removeEventListener('keydown', onProxyKey)
-    }
+    if (boundScroller) boundScroller.removeEventListener('scroll', syncFromProxy)
+    if (boundProxy) boundProxy.removeEventListener('keydown', onProxyKey)
     boundTree = tree
     boundProxy = proxy
+    boundScroller = scrollerEl(proxy)
     tree.addEventListener('scroll', syncFromTree, { passive: true })
-    proxy.addEventListener('scroll', syncFromProxy, { passive: true })
+    if (boundScroller) boundScroller.addEventListener('scroll', syncFromProxy, { passive: true })
     proxy.addEventListener('keydown', onProxyKey)
     bindThumbDrag(proxy)
     if (treeObserver) treeObserver.disconnect()
@@ -334,6 +355,7 @@
   function rebind () {
     boundTree = null
     boundProxy = null
+    boundScroller = null
     updateMetrics()
   }
 

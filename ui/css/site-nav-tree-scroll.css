@@ -62,17 +62,30 @@
   height: var(--snt-hscroll-bar);
   margin: 0;
   padding: 3px 0.35rem;
+  overflow: hidden;
+  background: var(--valentus-canvas, var(--body-background, Canvas));
+}
+
+/* The scroller is the hidden native scroll box; the proxy itself never
+   scrolls, so the painted track and thumb stay put while it scrolls. */
+.nav-tree-hscroll-scroller {
+  position: absolute;
+  inset: 0;
   overflow-x: auto;
   overflow-y: hidden;
-  background: var(--valentus-canvas, var(--body-background, Canvas));
   scrollbar-width: none;
+}
+
+.nav-tree-hscroll-scroller::-webkit-scrollbar {
+  display: none;
+  height: 0;
 }
 
 .nav-tree-hscroll.is-active {
   display: block;
 }
 
-/* The proxy is a scroll container (overflow-x: auto), so a hanging ::after
+/* The proxy clips its children (overflow: hidden), so a hanging ::after
    cannot paint over the tree. Grow the opaque bar over the tree's top
    padding and pull the tree back up so the first row stays put. Mobile
    tree padding-top is 0, so --snt-nav-pad-top is 0 there. */
@@ -80,11 +93,6 @@
   height: calc(var(--snt-hscroll-bar) + var(--snt-nav-pad-top));
   padding-bottom: calc(3px + var(--snt-nav-pad-top));
   margin-bottom: calc(-1 * var(--snt-nav-pad-top));
-}
-
-.nav-tree-hscroll::-webkit-scrollbar {
-  display: none;
-  height: 0;
 }
 
 .nav-tree-hscroll:focus {

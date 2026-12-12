@@ -1,5 +1,11 @@
 = Changelog
 
+== 0.6.18 - 2026-12-12
+
+=== Fixed
+
+* **Top nav horizontal scrollbar thumb:** the painted thumb used to live inside the proxy's own scrolled content, so dragging it right scrolled the proxy left and the thumb slid away from the pointer. The proxy is now a fixed outer element holding a hidden native scroller (wheel, touch and keyboard scrolling) with the painted track and thumb as siblings of that scroller. The proxy never scrolls, the thumb stays inside the nav panel under the filter, and only its offset changes. Two-way sync with `nav.nav-menu` `scrollLeft` is unchanged.
+
 == 0.6.17 - 2026-12-12
 
 === Fixed
