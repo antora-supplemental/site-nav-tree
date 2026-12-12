@@ -1,5 +1,11 @@
 = Changelog
 
+== 0.6.17 - 2026-12-12
+
+=== Fixed
+
+* **Nav filter backdrop:** the sticky filter bar is opaque on desktop and mobile, using `--valentus-canvas` (Default UI `--body-background` / `Canvas`) so light and dark themes keep the nav panel fill. Extra bottom padding with a compensating negative margin covers the tree's top padding, so scrolled labels no longer show in the slit under the input. Stacking stays on the filter (`z-index: 1`, `isolation: isolate`).
+
 == 0.6.16 - 2026-12-08
 
 === Added

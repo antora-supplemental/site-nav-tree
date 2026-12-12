@@ -1,18 +1,32 @@
 /* Left-nav label filter — inherit Valentus (--valentus-*) or Default UI panel/body tokens. */
 
-.nav-panel-menu[data-panel='menu'] .nav-tree-filter {
+.nav-container .nav-panel-menu[data-panel='menu'] .nav-tree-filter {
   position: sticky;
   top: 0;
   z-index: 1;
+  isolation: isolate;
   box-sizing: border-box;
   padding: 0.45rem var(--valentus-mast-pad-h, 0.75rem) 0.3rem;
-  background: transparent;
+  /* Opaque canvas: Valentus desktop --valentus-nav-bg is transparent, so the
+     panel's visible fill is the canvas. Canvas / --cs-canvas follow light and
+     dark; Default UI falls back to --body-background then the system Canvas. */
+  background: var(--valentus-canvas, var(--body-background, Canvas));
   color: inherit;
 }
 
+/* Desktop tree padding-top (~0.45rem) is inside the scrollport, so scrolled
+   labels paint in that slit under the filter. Extend the opaque bar over the
+   padding and pull the tree back up so input spacing stays the same. */
+@media screen and (min-width: 1024px) {
+  .nav-container .nav-panel-menu[data-panel='menu'] .nav-tree-filter {
+    padding-bottom: calc(0.3rem + 0.45rem);
+    margin-bottom: -0.45rem;
+  }
+}
+
 @media screen and (max-width: 1023.5px) {
-  .nav-panel-menu[data-panel='menu'] .nav-tree-filter {
-    background: var(--valentus-canvas, var(--body-background, inherit));
+  .nav-container .nav-panel-menu[data-panel='menu'] .nav-tree-filter {
+    background: var(--valentus-canvas, var(--body-background, Canvas));
   }
 }
 
