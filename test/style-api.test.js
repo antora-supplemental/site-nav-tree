@@ -43,4 +43,6 @@ test('site-nav-tree-scroll.css enables horizontal scroll + thin scrollbar + edge
   assert.match(code, /\.nav-tree-hscroll\.is-active/)
   assert.match(code, /data-snt-hscroll-proxy='on'/)
   assert.match(code, /::-webkit-scrollbar:horizontal/)
+  assert.match(code, /--snt-nav-pad-top:\s*0\.45rem/)
+  assert.match(code, /margin-bottom:\s*calc\(-1 \* var\(--snt-nav-pad-top\)\)/)
 })

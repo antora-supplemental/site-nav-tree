@@ -23,8 +23,8 @@
     margin-bottom: -0.45rem;
   }
 
-  /* Proxy sits between the filter and the tree; keep the filter flush and let
-     the proxy cover the tree padding instead of pulling the bar under the input. */
+  /* Proxy sits between the filter and the tree; keep the filter flush. The
+     active proxy grows over the tree padding (see site-nav-tree-scroll.css). */
   .nav-container .nav-panel-menu[data-panel='menu']:has(> .nav-tree-hscroll.is-active) .nav-tree-filter {
     padding-bottom: 0.3rem;
     margin-bottom: 0;

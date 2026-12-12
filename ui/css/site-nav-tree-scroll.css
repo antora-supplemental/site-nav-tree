@@ -8,6 +8,8 @@
  */
 :root {
   --snt-scroll-fade: var(--valentus-nav-scroll-fade, 1.25rem);
+  --snt-nav-pad-top: 0.45rem;
+  --snt-hscroll-bar: 14px;
   --snt-scrollbar-size: 6px;
   --snt-scrollbar-thumb: var(
     --cs-border,
@@ -57,7 +59,7 @@
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  height: 14px;
+  height: var(--snt-hscroll-bar);
   margin: 0;
   padding: 3px 0.35rem;
   overflow-x: auto;
@@ -68,6 +70,16 @@
 
 .nav-tree-hscroll.is-active {
   display: block;
+}
+
+/* The proxy is a scroll container (overflow-x: auto), so a hanging ::after
+   cannot paint over the tree. Grow the opaque bar over the tree's top
+   padding and pull the tree back up so the first row stays put. Mobile
+   tree padding-top is 0, so --snt-nav-pad-top is 0 there. */
+.nav-panel-menu > .nav-tree-hscroll.is-active {
+  height: calc(var(--snt-hscroll-bar) + var(--snt-nav-pad-top));
+  padding-bottom: calc(3px + var(--snt-nav-pad-top));
+  margin-bottom: calc(-1 * var(--snt-nav-pad-top));
 }
 
 .nav-tree-hscroll::-webkit-scrollbar {
@@ -115,19 +127,6 @@
 .nav-tree-hscroll-thumb:hover,
 .nav-tree-hscroll:focus-visible .nav-tree-hscroll-thumb {
   background: var(--snt-scrollbar-thumb-hover);
-}
-
-/* Cover the tree's top padding without pulling the tree over the proxy. */
-.nav-panel-menu > .nav-tree-hscroll.is-active::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 100%;
-  height: 0.45rem;
-  background: var(--valentus-canvas, var(--body-background, Canvas));
-  pointer-events: none;
-  z-index: 2;
 }
 
 /* Hide the native horizontal bar while the proxy is active; keep overflow scrolling. */
@@ -253,6 +252,10 @@ nav.nav-menu.valentus-nav-overflow-start.valentus-nav-overflow-end {
 }
 
 @media screen and (max-width: 1023.5px) {
+  :root {
+    --snt-nav-pad-top: 0px;
+  }
+
   .nav-container .nav,
   .nav-container .nav .panels {
     display: flex !important;
